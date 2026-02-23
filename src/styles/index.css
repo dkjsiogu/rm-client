@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-red-team: #ef4444;
+  --color-blue-team: #3b82f6;
+  --color-health: #ef4444;
+  --color-heat: #f97316;
+  --color-energy: #22c55e;
+  --color-buffer: #a855f7;
+  --color-online: #22c55e;
+  --color-offline: #ef4444;
+  --color-bg-primary: #0f172a;
+  --color-bg-secondary: #1e293b;
+  --color-bg-panel: #1e293b;
+  --color-border: #334155;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  overflow: hidden;
+  height: 100vh;
+}
+
+#root {
+  height: 100vh;
+}
+
+.panel {
+  @apply bg-slate-800/80 border border-slate-600/50 rounded-lg backdrop-blur-sm;
+}
+
+.panel-title {
+  @apply text-xs font-bold text-slate-400 uppercase tracking-wider px-3 py-2 border-b border-slate-600/50;
+}
+
+.status-dot {
+  @apply w-2 h-2 rounded-full inline-block;
+}
+
+.progress-bar {
+  @apply h-2 rounded-full overflow-hidden bg-slate-700;
+}
+
+.progress-fill {
+  @apply h-full rounded-full transition-all duration-300;
+}
+
+.btn {
+  @apply px-3 py-1.5 rounded text-xs font-medium transition-colors duration-150 border border-slate-600;
+}
+
+.btn-primary {
+  @apply bg-blue-600 hover:bg-blue-500 border-blue-500 text-white;
+}
+
+.btn-danger {
+  @apply bg-red-600 hover:bg-red-500 border-red-500 text-white;
+}
+
+.btn-secondary {
+  @apply bg-slate-700 hover:bg-slate-600 border-slate-500 text-slate-200;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 2px;
+}
