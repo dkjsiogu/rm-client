@@ -1,5 +1,6 @@
 import { WebSocketServer } from 'ws';
 import { UPLINK_TOPICS } from './proto-handler.js';
+import { createMp4InitSegmentCache } from './mp4-init-segment-cache.js';
 
 // WebSocket 网关与上行命令白名单校验
 
@@ -13,6 +14,7 @@ const DEFAULT_CONFIG = Object.freeze({
 let wss = null;
 let commandHandler = null;
 let allowedTopicSet = new Set(UPLINK_TOPICS);
+const videoInitCache = createMp4InitSegmentCache();
 
 function snapshotState() {
   return {
@@ -33,6 +35,14 @@ function safeSend(ws, data, options = {}) {
   } catch (error) {
     console.error(`[WS] 发送异常: ${error.message}`);
   }
+}
+
+function buildVideoPacket(chunk) {
+  const payload = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+  const packet = Buffer.allocUnsafe(1 + payload.length);
+  packet[0] = VIDEO_MARKER;
+  payload.copy(packet, 1);
+  return packet;
 }
 
 function sendError(ws, code, message) {
@@ -79,6 +89,11 @@ export function createWsServer(port = 8080, options = {}) {
   wss.on('connection', (ws, request) => {
     const remote = request?.socket?.remoteAddress || 'unknown';
     console.log(`[WS] 客户端连接 ${remote} (总计: ${wss.clients.size})`);
+    const initSegment = videoInitCache.getInitSegment();
+
+    if (initSegment?.length) {
+      safeSend(ws, buildVideoPacket(initSegment), { binary: true });
+    }
 
     ws.on('error', (error) => {
       console.error(`[WS] 客户端错误: ${error.message}`);
@@ -148,9 +163,8 @@ export function broadcastStatus(status) {
 export function broadcastVideo(chunk) {
   if (!wss) return;
   const payload = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-  const packet = Buffer.allocUnsafe(1 + payload.length);
-  packet[0] = VIDEO_MARKER;
-  payload.copy(packet, 1);
+  videoInitCache.observe(payload);
+  const packet = buildVideoPacket(payload);
   for (const ws of wss.clients) {
     safeSend(ws, packet, { binary: true });
   }
@@ -167,6 +181,7 @@ export function getState() {
 export async function closeWs() {
   const target = wss;
   wss = null;
+  videoInitCache.reset();
 
   if (!target) return;
 

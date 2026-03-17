@@ -1,5 +1,6 @@
-// 操控面板 - 所有上行指令控制
-import React, { useState } from 'react';
+// 操控面板 - 所有上行指令控制 + 雷达双倍易伤 + 指令反馈
+import React, { useState, useCallback } from 'react';
+import useGameStore from '../stores/gameStore';
 
 const Section = ({ title, children }) => (
   <div className="space-y-1.5">
@@ -13,10 +14,16 @@ const ControlPanel = ({ sendCommand }) => {
   const [sentryPosture, setSentryPosture] = useState(8);
   const [perfShooter, setPerfShooter] = useState(1);
   const [perfChassis, setPerfChassis] = useState(1);
+  const [radarTarget, setRadarTarget] = useState(1);
 
-  const send = (topic, data = {}) => {
-    if (sendCommand) sendCommand(topic, data);
-  };
+  const addToast = useGameStore((s) => s.addToast);
+
+  const send = useCallback((topic, data = {}) => {
+    if (sendCommand) {
+      sendCommand(topic, data);
+      addToast(`已发送: ${topic}`, 'info');
+    }
+  }, [sendCommand, addToast]);
 
   return (
     <div className="panel">
@@ -88,6 +95,41 @@ const ControlPanel = ({ sendCommand }) => {
                 {label}
               </button>
             ))}
+          </div>
+        </Section>
+
+        <Section title="雷达 · 双倍易伤">
+          <div className="flex gap-2 items-end">
+            <label htmlFor="radar-target" className="sr-only">选择标记目标</label>
+            <select
+              id="radar-target"
+              className="flex-1 bg-gray-800 border border-gray-600 rounded text-xs px-2 py-1 text-gray-200"
+              value={radarTarget}
+              onChange={(e) => setRadarTarget(Number(e.target.value))}
+            >
+              <option value={1}>英雄</option>
+              <option value={2}>工程</option>
+              <option value={3}>步兵3</option>
+              <option value={4}>步兵4</option>
+              <option value={5}>步兵5</option>
+              <option value={6}>空中</option>
+              <option value={7}>哨兵</option>
+            </select>
+            <button
+              className="btn btn-danger shrink-0"
+              onClick={() => send('MapClickInfoNotify', {
+                is_send_all: 2,
+                robot_id: new Uint8Array([]),
+                mode: 2,
+                enemy_id: radarTarget,
+                type: 1,
+                ascii: 0,
+                screen_x: 0, screen_y: 0,
+                map_x: 0, map_y: 0,
+              })}
+            >
+              标记双倍易伤
+            </button>
           </div>
         </Section>
 

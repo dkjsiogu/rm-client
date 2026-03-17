@@ -1,6 +1,9 @@
 // 全局游戏状态管理
 import { create } from 'zustand';
 
+const RADAR_EMA_ALPHA = 0.3;
+let toastIdCounter = 0;
+
 const useGameStore = create((set, get) => ({
   // 连接状态
   connection: { mqtt: false, udp: false, ws: false },
@@ -93,14 +96,34 @@ const useGameStore = create((set, get) => ({
   // 部署模式
   deployMode: { status: 0 },
 
+  // 指令回执（哨兵控制结果）
+  cmdFeedback: null,
+
+  // Toast 通知队列
+  toasts: [],
+
   // 更新方法
   updateConnection: (status) => set({ connection: { ...get().connection, ...status } }),
+
+  addToast: (message, type = 'info') => {
+    const id = ++toastIdCounter;
+    const toast = { id, message, type, timestamp: Date.now() };
+    set({ toasts: [...get().toasts, toast] });
+    setTimeout(() => {
+      set({ toasts: get().toasts.filter((t) => t.id !== id) });
+    }, 3000);
+  },
+
+  removeToast: (id) => {
+    set({ toasts: get().toasts.filter((t) => t.id !== id) });
+  },
 
   handleMessage: (topic, data) => {
     const handlers = {
       GameStatus: () => set({ gameStatus: data }),
       GlobalUnitStatus: () => set({ globalUnit: data }),
       GlobalLogisticsStatus: () => set({ logistics: data }),
+      GlobalSpecialMechanism: () => set({ specialMechanism: data }),
       RobotStaticStatus: () => set({ robotStatic: data }),
       RobotDynamicStatus: () => set({ robotDynamic: data }),
       RobotModuleStatus: () => set({ robotModules: data }),
@@ -133,9 +156,31 @@ const useGameStore = create((set, get) => ({
       RadarInfoToClient: () => {
         const radarInfo = [...get().radarInfo];
         const idx = radarInfo.findIndex(r => r.target_robot_id === data.target_robot_id);
-        if (idx >= 0) radarInfo[idx] = data;
-        else radarInfo.push(data);
+        if (idx >= 0) {
+          const old = radarInfo[idx];
+          radarInfo[idx] = {
+            ...data,
+            target_pos_x: RADAR_EMA_ALPHA * data.target_pos_x + (1 - RADAR_EMA_ALPHA) * old.target_pos_x,
+            target_pos_y: RADAR_EMA_ALPHA * data.target_pos_y + (1 - RADAR_EMA_ALPHA) * old.target_pos_y,
+          };
+        } else {
+          radarInfo.push(data);
+        }
         set({ radarInfo });
+      },
+      SentryCtrlResult: () => {
+        set({ cmdFeedback: { ...data, timestamp: Date.now() } });
+        const SENTRY_CMD_NAMES = {
+          1: '补血点补弹', 2: '补给站补弹', 3: '远程补弹', 4: '远程回血',
+          5: '确认复活', 6: '金币复活', 7: '地图标点',
+          8: '进攻姿态', 9: '防御姿态', 10: '移动姿态',
+        };
+        const cmdName = SENTRY_CMD_NAMES[data.command_id] || `指令#${data.command_id}`;
+        if (data.result_code === 0) {
+          get().addToast(`哨兵 ${cmdName} 执行成功`, 'success');
+        } else {
+          get().addToast(`哨兵 ${cmdName} 执行失败 (code: ${data.result_code})`, 'error');
+        }
       },
     };
 

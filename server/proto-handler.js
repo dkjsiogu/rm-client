@@ -57,6 +57,29 @@ let root = null;
 let loadPromise = null;
 const typeMap = new Map();
 
+function snakeToCamel(key) {
+  return key.replace(/_([a-z])/g, (_, char) => char.toUpperCase());
+}
+
+function camelToSnake(key) {
+  return key.replace(/([A-Z])/g, '_$1').toLowerCase();
+}
+
+function mapObjectKeys(value, transformKey) {
+  if (Array.isArray(value)) {
+    return value.map((item) => mapObjectKeys(item, transformKey));
+  }
+  if (!value || typeof value !== 'object' || Buffer.isBuffer(value) || value instanceof Uint8Array) {
+    return value;
+  }
+
+  const next = {};
+  for (const [key, nestedValue] of Object.entries(value)) {
+    next[transformKey(key)] = mapObjectKeys(nestedValue, transformKey);
+  }
+  return next;
+}
+
 function ensureLoaded() {
   if (!root || typeMap.size !== ALL_TOPICS.length) {
     throw new Error('Proto 未加载，请先调用 loadProto()');
@@ -113,7 +136,7 @@ export function encode(topic, payload = {}) {
     throw new Error(`未知消息类型: ${topic}`);
   }
 
-  const candidate = payload ?? {};
+  const candidate = mapObjectKeys(payload ?? {}, snakeToCamel);
   const verifyError = messageType.verify(candidate);
   if (verifyError) {
     throw new Error(`消息验证失败 [${topic}]: ${verifyError}`);
@@ -130,11 +153,12 @@ export function decode(topic, binary) {
 
   const raw = Buffer.isBuffer(binary) ? binary : Buffer.from(binary);
   const decoded = messageType.decode(raw);
-  return messageType.toObject(decoded, {
+  const normalized = messageType.toObject(decoded, {
     defaults: true,
     enums: Number,
     longs: Number,
     bytes: String,
     oneofs: true,
   });
+  return mapObjectKeys(normalized, camelToSnake);
 }

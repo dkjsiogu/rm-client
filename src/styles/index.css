@@ -73,6 +73,55 @@ body {
   @apply bg-slate-700 hover:bg-slate-600 border-slate-500 text-slate-200;
 }
 
+/* === 阈值报警动画 === */
+
+/* 背景闪烁: 血量低于 20% */
+.alert-bg-flash {
+  animation: alert-bg-flash 1s ease-in-out infinite;
+}
+
+@keyframes alert-bg-flash {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: rgba(239, 68, 68, 0.15); }
+}
+
+/* 边框脉冲: 弹量耗尽 */
+.alert-border-pulse {
+  animation: alert-border-pulse 0.8s ease-in-out infinite;
+  border: 1px solid transparent;
+}
+
+@keyframes alert-border-pulse {
+  0%, 100% { border-color: transparent; }
+  50% { border-color: rgba(250, 204, 21, 0.6); }
+}
+
+/* 文字闪烁: 弹尽 */
+.alert-text-flash {
+  animation: alert-text-flash 0.6s step-end infinite;
+}
+
+@keyframes alert-text-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Toast 滑入动画 */
+.animate-slide-in {
+  animation: slide-in 0.3s ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 4px;
 }
